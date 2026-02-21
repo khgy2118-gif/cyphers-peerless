@@ -53,17 +53,17 @@ input, button{
   object-fit:cover;
 }
 
-/* 공통 사용됨 */
+/* 공통 흑백 */
 .used img{
   filter:grayscale(100%) brightness(60%);
 }
 
-/* 픽 금지 */
+/* 픽 */
 .pick{
   border:3px solid #3aa0ff;
 }
 
-/* 밴 금지 */
+/* 밴 */
 .ban{
   border:3px solid #ff3a3a;
 }
@@ -110,25 +110,30 @@ const searchInput = document.getElementById("search");
 
 const ctx = new (window.AudioContext || window.webkitAudioContext)();
 
-function mouseClick(){
-  const duration = 0.025;
+/* 🎧 부드러운 클릭 사운드 */
+function softClick(){
+  const duration = 0.02;
   const bufferSize = ctx.sampleRate * duration;
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
   const data = buffer.getChannelData(0);
 
   for(let i=0;i<bufferSize;i++){
-    data[i] = (Math.random()*2-1) * Math.pow(1 - i/bufferSize, 3);
+    data[i] = (Math.random()*2-1) * Math.pow(1 - i/bufferSize, 4);
   }
 
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
 
-  const bandpass = ctx.createBiquadFilter();
-  bandpass.type = "bandpass";
-  bandpass.frequency.value = 2500;
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.type = "lowpass";
+  lowpass.frequency.value = 1200;
 
-  noise.connect(bandpass);
-  bandpass.connect(ctx.destination);
+  const gain = ctx.createGain();
+  gain.gain.value = 0.18;
+
+  noise.connect(lowpass);
+  lowpass.connect(gain);
+  gain.connect(ctx.destination);
 
   noise.start();
 }
@@ -142,7 +147,7 @@ function renderGrid(){
 
     const div=document.createElement("div");
     div.className="card";
-    div.dataset.state = 0; // 0=기본,1=픽,2=밴
+    div.dataset.state = 0;
 
     const img=document.createElement("img");
     img.src="img/"+(index+1)+".png";
@@ -161,7 +166,7 @@ function renderGrid(){
         div.classList.add("used","ban");
       }
 
-      mouseClick();
+      softClick();
     };
 
     div.appendChild(img);
